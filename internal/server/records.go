@@ -34,8 +34,8 @@ func recordsFor(s *Server) *core.Records {
 		Kinds: []core.RecordKind{
 			{Kind: "place", Fields: []string{"id", "name", "kind", "category", "city", "country", "lat", "lng", "hidden",
 				"visits", "total_minutes", "first_visit", "last_visit", "created_at", "updated_at"}, List: s.recordPlaces},
-			{Kind: "visit", Fields: []string{"id", "place_id", "place", "city", "country", "start", "end", "minutes", "status", "manual"}, List: s.recordVisits},
-			{Kind: "journey", Fields: []string{"id", "start", "end", "minutes", "distance_km", "mode", "countries[]", "elevation_gain_m",
+			{Kind: "visit", Fields: []string{"id", "place_id", "place", "city", "country", "day", "start", "end", "minutes", "status", "manual"}, List: s.recordVisits},
+			{Kind: "journey", Fields: []string{"id", "day", "start", "end", "minutes", "distance_km", "mode", "countries[]", "elevation_gain_m",
 				"from_place_id", "from_place", "to_place_id", "to_place"}, List: s.recordJourneys},
 			{Kind: "day", Fields: []string{"date", "distance_km", "moving_minutes", "visits", "places", "countries[]"}, List: s.recordDays},
 		},
@@ -66,6 +66,7 @@ type recordVisit struct {
 	Place   string `json:"place"`
 	City    string `json:"city"`
 	Country string `json:"country"`
+	Day     string `json:"day"` // the local day it began (YYYY-MM-DD), for /timeline/{day}
 	Start   string `json:"start"`
 	End     string `json:"end"`
 	Minutes int64  `json:"minutes"`
@@ -75,6 +76,7 @@ type recordVisit struct {
 
 type recordJourney struct {
 	ID             int64    `json:"id"`
+	Day            string   `json:"day"`
 	Start          string   `json:"start"`
 	End            string   `json:"end"`
 	Minutes        int64    `json:"minutes"`
@@ -88,7 +90,7 @@ type recordJourney struct {
 	ToPlace        string   `json:"to_place"`
 }
 
-type recordDay struct {
+type recordDaySummary struct {
 	Date          string   `json:"date"`
 	DistanceKm    float64  `json:"distance_km"`
 	MovingMinutes int64    `json:"moving_minutes"`
@@ -103,6 +105,11 @@ func recordTime(ts int64, loc *time.Location) string {
 		return ""
 	}
 	return time.Unix(ts, 0).In(loc).Format(time.RFC3339)
+}
+
+// recordDay is the local day of a unix time (YYYY-MM-DD).
+func recordDay(ts int64, loc *time.Location) string {
+	return time.Unix(ts, 0).In(loc).Format("2006-01-02")
 }
 
 func round3(f float64) float64 { return math.Round(f*1000) / 1000 }
@@ -150,7 +157,7 @@ func (s *Server) recordVisits(r *http.Request) (map[string]any, error) {
 	}
 	out := make(map[string]any, len(visits))
 	for _, v := range visits {
-		rv := recordVisit{ID: v.ID, PlaceID: v.PlaceID, Place: v.DisplayName(), Start: recordTime(v.StartTS, loc), End: recordTime(v.EndTS, loc),
+		rv := recordVisit{ID: v.ID, PlaceID: v.PlaceID, Place: v.DisplayName(), Day: recordDay(v.StartTS, loc), Start: recordTime(v.StartTS, loc), End: recordTime(v.EndTS, loc),
 			Minutes: max(v.EndTS-v.StartTS, 0) / 60, Status: v.Status, Manual: v.Manual}
 		if v.Place != nil {
 			rv.City, rv.Country = v.Place.City, v.Place.Country
@@ -181,7 +188,7 @@ func (s *Server) recordJourneys(r *http.Request) (map[string]any, error) {
 	// visits is ordered by start already
 	out := make(map[string]any, len(tracks))
 	for _, t := range tracks {
-		rj := recordJourney{ID: t.ID, Start: recordTime(t.StartTS, loc), End: recordTime(t.EndTS, loc), Minutes: max(t.EndTS-t.StartTS, 0) / 60,
+		rj := recordJourney{ID: t.ID, Day: recordDay(t.StartTS, loc), Start: recordTime(t.StartTS, loc), End: recordTime(t.EndTS, loc), Minutes: max(t.EndTS-t.StartTS, 0) / 60,
 			DistanceKm: math.Round(t.Distance/10) / 100, Mode: t.Mode, Countries: []string{}, ElevationGainM: math.Round(t.ElevationGain)}
 		for _, c := range strings.Split(t.Countries, ",") {
 			if c = strings.TrimSpace(c); c != "" {
@@ -210,7 +217,7 @@ func (s *Server) recordDays(r *http.Request) (map[string]any, error) {
 	}
 	out := make(map[string]any, len(days))
 	for _, d := range days {
-		rd := recordDay{Date: d.Date, DistanceKm: math.Round(d.Distance/10) / 100, MovingMinutes: d.MovingS / 60, Visits: d.Visits,
+		rd := recordDaySummary{Date: d.Date, DistanceKm: math.Round(d.Distance/10) / 100, MovingMinutes: d.MovingS / 60, Visits: d.Visits,
 			Places: len(d.Places), Countries: append([]string{}, d.Countries...)}
 		out[d.Date] = rd
 	}

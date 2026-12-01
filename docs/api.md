@@ -105,7 +105,7 @@ Times are unix seconds unless named `*_at`. Dates are `YYYY-MM-DD` in the person
 | `GET /pocket/search?q=&limit=` | for Pocket Search (link scope `pocket:search`): your places by name, address, city, category or notes, each with its latest visits; hidden places never |
 | `GET /pocket/day/:date?tz=` | for Pocket Day (`pocket:day`): the day's stops and journeys with times, minutes and km, its summary line ("7.3 km travelled, 35 min moving, 3 places"), distance and places; declined visits and hidden places left out |
 | `GET /pocket/widget` | for Pocket Hub (`pocket:widget`): today so far, "24 km, 3 places today"; never where you are now, no place names |
-| `GET /pocket/records` | for a reader that analyses, such as Pocket Insights (link scope `pocket:records`, this route only): places (name, kind, category, city, country, spot rounded to 3 decimals and left out inside a privacy zone, visit totals), stays (place, times, minutes, status), journeys (times, minutes, km, mode, countries, climb, the stays before and after) and day summaries; never a recorded position, a route, an address or a note |
+| `GET /pocket/records` | for a reader that analyses, such as Pocket Insights (link scope `pocket:records`, this route only): places (name, kind, category, city, country, spot rounded to 3 decimals and left out inside a privacy zone, visit totals), stays (place, day, times, minutes, status), journeys (day, times, minutes, km, mode, countries, climb, the stays before and after) and day summaries; never a recorded position, a route, an address or a note |
 | `POST /rebuild`, `DELETE /history?from&to` | |
 | `GET/POST/PUT/DELETE /shares`, `GET /family`, `GET /shared/:token` (public) | |
 | `GET/POST/PUT/DELETE /privacy-zones` | |

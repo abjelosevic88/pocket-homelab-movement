@@ -175,7 +175,7 @@ func TestRecordsContract(t *testing.T) {
 		}
 	}
 	if drive["from_place"] != "Home" || drive["to_place"] != "Cafe Tito" || drive["distance_km"] != 5.43 || drive["minutes"] != float64(20) ||
-		drive["start"] != "2026-11-20T08:00:00+01:00" || drive["elevation_gain_m"] != float64(41) {
+		drive["start"] != "2026-11-20T08:00:00+01:00" || drive["day"] != "2026-11-20" || drive["elevation_gain_m"] != float64(41) {
 		t.Errorf("drive %v", drive)
 	}
 	if d := byKey["day:2026-11-20"]; d["distance_km"] != 6.63 || d["moving_minutes"] != float64(35) || d["places"] != float64(2) {
