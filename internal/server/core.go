@@ -76,7 +76,7 @@ var linkRoutes = []linkRoute{
 }
 
 func linkAllows(scopes []string, r *http.Request) bool {
-	if portable.LinkAllows(scopes, r) || capabilities.LinkAllows(scopes, r) {
+	if portable.LinkAllows(scopes, r) || capabilities.LinkAllows(scopes, r) || records.LinkAllows(scopes, r) {
 		return true
 	}
 	for _, lr := range linkRoutes {
@@ -145,7 +145,7 @@ func (s *Server) registerWithCore(ctx context.Context) error {
 		Icon:        "/favicon.svg", Version: Version,
 		URL: s.cfg.CoreAppURL, PublicURL: s.cfg.BaseURL, HealthPath: "/healthz", EnvPrefix: "MOVEMENT",
 		Publishes:    publishes,
-		Offers:       linkOffers,
+		Offers:       append(append([]core.Offer(nil), linkOffers...), records.Offer()),
 		Uses:         append(healthUses(), moneyUses()...),
 		Services:     serviceUses,
 		Portable:     s.portable,

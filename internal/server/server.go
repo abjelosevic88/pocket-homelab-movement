@@ -39,6 +39,7 @@ const DawarichVersion = "1.16.0"
 // Server holds dependencies.
 type Server struct {
 	portable *core.Portable // what Pocket Move may copy out and bring in
+	records  *core.Records  // the listed fields a reader may analyse (records.go)
 	cfg      *config.Config
 	store    *store.Store
 	log      *slog.Logger
@@ -69,13 +70,15 @@ type Server struct {
 
 // New creates a server.
 func New(cfg *config.Config, st *store.Store, log *slog.Logger, webFS fs.FS) *Server {
-	return &Server{cfg: cfg, store: st, log: log, webFS: webFS, started: time.Now(),
+	s := &Server{cfg: cfg, store: st, log: log, webFS: webFS, started: time.Now(),
 		engine:      &analyze.Engine{Store: st, DefaultTZ: time.Local},
 		geocoder:    geo.NewGeocoder(cfg.Geocoder, cfg.GeocoderURL, cfg.UserAgent),
 		oidc:        &oidcProvider{issuerURL: cfg.OIDCIssuer},
 		core:        core.New(cfg.CoreURL, core.Options{DB: st.DB, TokenFile: cfg.DataDir + "/core.token", UserAgent: cfg.UserAgent}),
 		rebuildKick: make(chan struct{}, 1), importKick: make(chan struct{}, 1), geocodeKick: make(chan struct{}, 1), dawarichKick: make(chan struct{}, 1),
 		live: map[int64]map[chan []byte]struct{}{}, portable: portableFor(cfg.MaxUploadBytes)}
+	s.records = recordsFor(s)
+	return s
 }
 
 // Bootstrap seeds the first admin (if configured) and demo data, and starts
@@ -307,6 +310,7 @@ func (s *Server) Router() http.Handler {
 			r.Get("/export.gpx", s.exportAll("gpx"))
 			r.Get("/export.csv", s.exportAll("csv"))
 			r.Get("/pocket/portable", s.portable.Handler())
+			r.Get("/pocket/records", s.records.Handler())
 			r.Get("/pocket/search", core.SearchHandler(s.pocketSearch))
 			r.Get("/pocket/day/{date}", core.DayHandler(s.pocketDay))
 			r.Get("/pocket/widget", core.WidgetHandler(s.pocketWidget))
