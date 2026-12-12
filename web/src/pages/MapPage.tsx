@@ -62,6 +62,13 @@ export default function MapPage() {
     ]).then(([m, d]) => { if (live) { setData(m); setDay(d) } }).catch(() => {}).finally(() => { if (live) setLoading(false) })
     return () => { live = false }
   }, [from, to, single, tick])
+  // a pending range refreshes itself while new points are sorted: the reload a live point asks
+  // for comes before the server has sorted it, and nothing else would ask again
+  useEffect(() => {
+    if (!data?.pending) return
+    const t = setTimeout(reload, 8000)
+    return () => clearTimeout(t)
+  }, [data])
   // layers that cost more load only when switched on
   useEffect(() => {
     if (!layers.points) { setPoints(undefined); return }
