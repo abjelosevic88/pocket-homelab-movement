@@ -16,7 +16,7 @@ export default function Login({ mode }: { mode: 'login' | 'setup' }) {
   const from = (loc.state as { from?: string } | null)?.from || '/'
   if (status && user) return <Navigate to={from} replace />
   if (status && mode === 'setup' && !status.needs_setup) return <Navigate to="/login" replace />
-  if (status && mode === 'login' && status.needs_setup) return <Navigate to="/setup" replace />
+  if (status && mode === 'login' && status.needs_setup) return <Navigate to={{ pathname: '/setup', search: window.location.search }} replace />
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -27,7 +27,7 @@ export default function Login({ mode }: { mode: 'login' | 'setup' }) {
       navigate(from, { replace: true })
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
-  const sso = mode === 'login' && !!status?.oidc
+  const sso = !!status?.oidc
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm(f => ({ ...f, [k]: e.target.value }))
   const title = status?.title || 'Pocket Movement'
 
@@ -37,13 +37,13 @@ export default function Login({ mode }: { mode: 'login' | 'setup' }) {
         <div className="login-brand">
           <img src="/favicon.svg" alt="" width={44} height={44} />
           <h1>{title}</h1>
-          <p className="login-tagline">{mode === 'setup' ? 'Welcome! Create the first account to get started.' : 'Where you went, how and how far — your location history, kept at home.'}</p>
+          <p className="login-tagline">{mode === 'setup' ? (sso ? 'Welcome! Sign in to get started.' : 'Welcome! Create the first account to get started.') : 'Where you went, how and how far — your location history, kept at home.'}</p>
         </div>
         {sso && <>
           <a className="btn primary lg block" href={`${V1}/auth/oidc/start?next=${encodeURIComponent(from)}`}>
             <Icon name="key" size={16} />Sign in with {status?.oidc_name || 'Pocket Core'}
           </a>
-          <div className="login-or"><span>or with a password</span></div>
+          <div className="login-or"><span>{mode === 'setup' ? 'or create an account' : 'or with a password'}</span></div>
         </>}
         <form onSubmit={submit} className="stack">
           {mode === 'setup' && <Field label="Your name"><input value={form.name} onChange={set('name')} autoFocus autoComplete="name" /></Field>}
